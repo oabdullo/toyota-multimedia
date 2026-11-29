@@ -45,7 +45,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ToyotaLauncher">
+        android:theme="@style/Theme.ToyotaLauncher"
+        android:usesCleartextTraffic="true">
 
         <!-- android.car classes are provided by the AAOS runtime; declared
              non-required because android.car is not exposed as a formal
@@ -65,6 +66,9 @@
             android:stateNotNeeded="true"
             android:theme="@style/Theme.ToyotaLauncher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
+            <!-- Stays usable while the vehicle is moving (AAOS blocks activities
+                 that are not distraction-optimized when driving). -->
+            <meta-data android:name="distractionOptimized" android:value="true" />
             <intent-filter android:priority="1">
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

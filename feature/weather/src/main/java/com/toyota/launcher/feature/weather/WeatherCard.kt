@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Thunderstorm
+import androidx.compose.material.icons.filled.Umbrella
+import androidx.compose.material.icons.filled.WbCloudy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,13 +63,7 @@ internal fun WeatherCardContent(state: WeatherState, modifier: Modifier = Modifi
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .padding(vertical = s.sm)
-                    .size(120.dp)
-                    .clip(CircleShape)
-                    .background(ToyotaColors.WeatherSun),
-            )
+            WeatherIcon(icon = state.icon, modifier = Modifier.padding(vertical = s.sm))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -99,5 +98,28 @@ internal fun WeatherCardContent(state: WeatherState, modifier: Modifier = Modifi
                 )
             }
         }
+    }
+}
+
+/** Condition icon: the flat sun from the reference screen, or a Material icon. */
+@Composable
+private fun WeatherIcon(icon: String, modifier: Modifier = Modifier) {
+    val vector = when (icon) {
+        "partly-cloudy" -> Icons.Filled.WbCloudy
+        "cloud" -> Icons.Filled.Cloud
+        "rain" -> Icons.Filled.Umbrella
+        "storm" -> Icons.Filled.Thunderstorm
+        "snow" -> Icons.Filled.AcUnit
+        else -> null
+    }
+    if (vector == null) {
+        Box(
+            modifier = modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(ToyotaColors.WeatherSun),
+        )
+    } else {
+        Icon(vector, null, tint = ToyotaColors.WeatherOnBg, modifier = modifier.size(120.dp))
     }
 }

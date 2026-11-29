@@ -50,6 +50,7 @@ android {
 
 dependencies {
     implementation(project(":core:car"))
+    implementation(project(":core:connect"))
     implementation(project(":core:design"))
     implementation(project(":feature:hvac"))
     implementation(project(":feature:drivemode"))
