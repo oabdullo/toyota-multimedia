@@ -36,6 +36,14 @@ cp "${REPO}/aosp/vendor/toyota/permissions/"*.xml "${DEST}/permissions/"
 cp "${REPO}/app/launcher/build/outputs/apk/debug/launcher-debug.apk" "${DEST}/prebuilt/ToyotaLauncher.apk"
 cp "${REPO}/provider/weather-mock/build/outputs/apk/debug/weather-mock-debug.apk" "${DEST}/prebuilt/ToyotaWeatherMock.apk"
 
+echo "==> Building the Toyota boot animation"
+if python3 -c "import PIL" 2>/dev/null; then
+  "${REPO}/aosp/bootanimation/build-bootanimation.sh" "${DEST}/bootanimation/bootanimation.zip" \
+    || echo "WARNING: boot animation not built; the stock AAOS animation will be used"
+else
+  echo "WARNING: python3 Pillow not installed; skipping the boot animation (stock one is used)"
+fi
+
 MK="${AOSP}/${PRODUCT_MK}"
 LINE='$(call inherit-product-if-exists, vendor/toyota/toyota.mk)'
 if [[ ! -f "${MK}" ]]; then

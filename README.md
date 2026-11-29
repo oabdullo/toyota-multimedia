@@ -18,7 +18,7 @@ The dashboard is modeled after the in-car screen below:
 - Top status bar with notification bell, brand pill, signal/carrier, BT,
   mic, location, clock
 - Left app rail (Home, Nav, Music, Phone, Settings)
-- Three primary cards: Drive Mode (brown), Weather (blue), FM/Now Playing (green)
+- Three primary cards: Drive Mode (brown), Weather (blue), Now Playing (green)
 - Bottom HVAC strip with driver/passenger temp, seat heat, defrost, AUTO, fan, sync
 
 ## Architecture
@@ -72,9 +72,9 @@ flowchart LR
 | `:core:design`             | lib     | Toyota-flavored Material3 theme, `BigCard`, `LocalSpacing`                |
 | `:feature:hvac`            | lib     | HVAC repo + ViewModel + `HvacStrip` composable                            |
 | `:feature:drivemode`       | lib     | Gear + drive-mode card                                                    |
-| `:feature:media`           | lib     | MediaSession-driven Now Playing card                                      |
+| `:feature:media`           | lib     | Live Now Playing card for the active MediaSession (Spotify, radio, BT)    |
 | `:feature:weather`         | lib     | Weather card backed by mock ContentProvider                               |
-| `:feature:apprail`         | lib     | Left rail (Home/Nav/Music/Phone/Settings)                                 |
+| `:feature:apprail`         | lib     | Left rail (Home/Nav/Music/Phone/Settings/Apps) + All apps grid            |
 | `:feature:topstatus`       | lib     | Top status strip (clock, connectivity, BT, mic, location)                 |
 | `:feature:uxrestrictions`  | lib     | `CarUxRestrictionsManager` observer + driving banner                      |
 | `:provider:weather-mock`   | apk     | Sibling APK exposing `content://com.toyota.weather/current`               |
@@ -164,8 +164,9 @@ image for the Raspberry Pi 4, built from AOSP `android-14.0.0_r67` plus
 |------|--------------|
 | [aosp/vendor/toyota/Android.bp](aosp/vendor/toyota/Android.bp) | `android_app_import` for the launcher (`privileged: true`, `overrides: ["CarLauncher"]`) and the weather mock; `preprocessed: true` keeps the Gradle v2 signature intact |
 | [aosp/vendor/toyota/permissions/](aosp/vendor/toyota/permissions/) | privapp allowlist, installed to `/system/etc/permissions/` |
-| [aosp/vendor/toyota/toyota.mk](aosp/vendor/toyota/toyota.mk) | adds both apps to `PRODUCT_PACKAGES` |
-| [aosp/install-into-aosp.sh](aosp/install-into-aosp.sh) | builds the APKs with Gradle, copies everything into `<aosp>/vendor/toyota`, and hooks `toyota.mk` into the product makefile |
+| [aosp/vendor/toyota/toyota.mk](aosp/vendor/toyota/toyota.mk) | adds both apps to `PRODUCT_PACKAGES`, installs the Toyota boot animation to `/product/media/`, and enables adb over TCP 5555 with key authorization (`ro.adb.secure=1`) |
+| [aosp/bootanimation/](aosp/bootanimation/) | `build-bootanimation.sh` fetches the Toyota emblem and wordmark from Wikimedia Commons and `make_bootanim.py` renders an 832×520 `bootanimation.zip` (emblem fades in, wordmark appears, emblem pulses until boot completes). The logo is trademarked, so the zip is generated, not committed |
+| [aosp/install-into-aosp.sh](aosp/install-into-aosp.sh) | builds the APKs with Gradle, generates the boot animation, copies everything into `<aosp>/vendor/toyota`, and hooks `toyota.mk` into the product makefile |
 
 ```bash
 aosp/install-into-aosp.sh ~/aosp                  # default product: device/brcm/rpi4/aosp_rpi4_car.mk
@@ -179,6 +180,24 @@ Vehicle HAL, so the same `cmd car_service inject-vhal-event` commands below
 drive the HVAC strip and Drive Mode card on real hardware. The APKs keep their
 debug signature, so `adb install -r` of a fresh Gradle build updates the system
 copy in place during development.
+
+### Apps on the head unit
+
+There is no Play Store on an AOSP image, so apps are sideloaded with
+`adb connect <pi-ip>:5555 && adb install app.apk`:
+
+- **All apps**: the rail's grid button opens an in-launcher grid of every
+  launchable app (via `LauncherApps`, so newly installed apps appear without a
+  reboot). This replaces the app grid that lived inside the overridden
+  `CarLauncher`.
+- **Media**: the Now Playing card mirrors whichever app holds the active
+  media session. Tested with the Spotify phone APK: title, artist, album art,
+  live progress, and prev / play-pause / next through `TransportControls`;
+  tapping the art opens the app.
+- **Maps**: AAOS ships `com.android.car.mapsplaceholder`, a stub that claims
+  `CATEGORY_APP_MAPS`. The Nav button skips it and opens the first real app
+  that handles `geo:` URIs. Tested with [Organic Maps](https://f-droid.org/packages/app.organicmaps/)
+  from F-Droid (offline OpenStreetMap; Google Maps needs Play services).
 
 ## What to talk about in the interview
 
