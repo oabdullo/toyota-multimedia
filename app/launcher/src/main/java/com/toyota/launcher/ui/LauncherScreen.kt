@@ -11,9 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.toyota.launcher.core.design.LocalSpacing
 import com.toyota.launcher.core.design.ToyotaColors
+import com.toyota.launcher.feature.apprail.AppGrid
 import com.toyota.launcher.feature.apprail.AppRail
 import com.toyota.launcher.feature.drivemode.DriveModeCard
 import com.toyota.launcher.feature.hvac.HvacStrip
@@ -36,6 +41,7 @@ import com.toyota.launcher.feature.weather.WeatherCard
 @Composable
 fun LauncherScreen() {
     val s = LocalSpacing.current
+    var showAllApps by rememberSaveable { mutableStateOf(false) }
     UxRestrictionsScrim {
         Column(
             modifier = Modifier
@@ -45,17 +51,28 @@ fun LauncherScreen() {
             TopStatusBar(modifier = Modifier.height(s.topBarHeight))
 
             Row(modifier = Modifier.weight(1f)) {
-                AppRail(modifier = Modifier.width(s.appRailWidth))
+                AppRail(
+                    onOpenApps = { showAllApps = true },
+                    modifier = Modifier.width(s.appRailWidth),
+                )
 
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = s.lg, vertical = s.md),
-                    horizontalArrangement = Arrangement.spacedBy(s.cardGap),
-                ) {
-                    DriveModeCard(modifier = Modifier.weight(1f).fillMaxSize())
-                    WeatherCard(modifier = Modifier.weight(1f).fillMaxSize())
-                    NowPlayingCard(modifier = Modifier.weight(1f).fillMaxSize())
+                if (showAllApps) {
+                    // All apps grid takes the card area; rail + HVAC stay visible.
+                    AppGrid(
+                        onDismiss = { showAllApps = false },
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = s.lg, vertical = s.md),
+                        horizontalArrangement = Arrangement.spacedBy(s.cardGap),
+                    ) {
+                        DriveModeCard(modifier = Modifier.weight(1f).fillMaxSize())
+                        WeatherCard(modifier = Modifier.weight(1f).fillMaxSize())
+                        NowPlayingCard(modifier = Modifier.weight(1f).fillMaxSize())
+                    }
                 }
             }
 
