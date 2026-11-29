@@ -78,6 +78,72 @@ class CarPropertyRepository @Inject constructor(
             .shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     /**
+     * The area IDs the VHAL actually exposes for [propId], from its
+     * CarPropertyConfig, or null if not connected / not supported. Area
+     * layouts differ per vehicle (e.g. HVAC_FAN_SPEED is per-seat on the
+     * default VHAL, HVAC_DUAL_ON is one combined seat area), so callers
+     * should resolve areas at runtime instead of hard-coding them.
+     */
+    fun areaIds(propId: Int): IntArray? {
+        val state = carConnection.connection.value
+        if (state !is CarConnectionManager.State.Connected) return null
+        val cpm = state.car.getCarManager(Car.PROPERTY_SERVICE) as? CarPropertyManager ?: return null
+        return runCatching { cpm.getCarPropertyConfig(propId)?.areaIds }.getOrNull()
+    }
+
+    /**
+     * Resolve the area for [propId] that covers [areaBits] (e.g. the driver
+     * seat bit): the first exposed area whose bitmask overlaps it, or the
+     * global area 0 for global properties. Null if the property is missing.
+     */
+    fun resolveArea(propId: Int, areaBits: Int): Int? {
+        val areas = areaIds(propId) ?: return null
+        if (areas.isEmpty()) return 0
+        if (areas.size == 1 && areas[0] == 0) return 0
+        return areas.firstOrNull { it and areaBits != 0 }
+    }
+
+    /**
+     * Like [sharedPropertyFlow], but the area is resolved from the VHAL config
+     * (see [resolveArea]) once the car service is connected.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun <T : Any> sharedAreaPropertyFlow(propId: Int, areaBits: Int): Flow<T> =
+        carConnection.connection.flatMapLatest { state ->
+            if (state !is CarConnectionManager.State.Connected) {
+                flow {}
+            } else {
+                val area = resolveArea(propId, areaBits)
+                if (area == null) flow {} else propertyFlow<T>(propId, area)
+            }
+        }.shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /**
+     * The VHAL's min/max for [propId] in the area resolved for [areaBits]
+     * (CarPropertyConfig min/max values), or null if not declared.
+     */
+    fun <T : Comparable<T>> valueRange(propId: Int, areaBits: Int): ClosedRange<T>? {
+        val state = carConnection.connection.value
+        if (state !is CarConnectionManager.State.Connected) return null
+        val cpm = state.car.getCarManager(Car.PROPERTY_SERVICE) as? CarPropertyManager ?: return null
+        val area = resolveArea(propId, areaBits) ?: return null
+        return runCatching {
+            val cfg = cpm.getCarPropertyConfig(propId) ?: return null
+            @Suppress("UNCHECKED_CAST")
+            val min = cfg.getMinValue(area) as? T
+            @Suppress("UNCHECKED_CAST")
+            val max = cfg.getMaxValue(area) as? T
+            if (min != null && max != null && min < max) min..max else null
+        }.getOrNull()
+    }
+
+    /** [write] to the area resolved for [areaBits]; false if none matches. */
+    fun <T : Any> writeArea(propId: Int, areaBits: Int, value: T): Boolean {
+        val area = resolveArea(propId, areaBits) ?: return false
+        return write(propId, area, value)
+    }
+
+    /**
      * One-shot read. Returns null if the property isn't available or the
      * caller lacks permission - never throws to callers.
      */

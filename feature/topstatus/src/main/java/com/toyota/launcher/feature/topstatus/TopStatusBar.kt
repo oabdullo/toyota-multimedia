@@ -1,6 +1,7 @@
 package com.toyota.launcher.feature.topstatus
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.SignalCellular4Bar
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,16 +34,20 @@ import com.toyota.launcher.core.design.LocalSpacing
 import com.toyota.launcher.core.design.ToyotaColors
 
 @Composable
-fun TopStatusBar(modifier: Modifier = Modifier) {
+fun TopStatusBar(
+    onOpenQuickMenu: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val vm: TopStatusViewModel = hiltViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
-    TopStatusBarContent(state = state, modifier = modifier)
+    TopStatusBarContent(state = state, onOpenQuickMenu = onOpenQuickMenu, modifier = modifier)
 }
 
 @Composable
 internal fun TopStatusBarContent(
     state: TopStatusState,
     modifier: Modifier = Modifier,
+    onOpenQuickMenu: () -> Unit = {},
 ) {
     val s = LocalSpacing.current
     Row(
@@ -88,6 +94,21 @@ internal fun TopStatusBarContent(
                 color = ToyotaColors.OnSurface,
                 style = MaterialTheme.typography.titleMedium,
             )
+            // Quick Control Menu, always reachable from the upper right.
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(ToyotaColors.SurfaceVariant)
+                    .clickable { onOpenQuickMenu() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Tune, "Quick controls",
+                    tint = ToyotaColors.OnSurface,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

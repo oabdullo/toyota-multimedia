@@ -76,6 +76,7 @@ flowchart LR
 | `:feature:weather`         | lib     | Weather card backed by mock ContentProvider                               |
 | `:feature:apprail`         | lib     | Left rail (Home/Nav/Music/Phone/Settings/Apps) + All apps grid            |
 | `:feature:topstatus`       | lib     | Top status strip (clock, connectivity, BT, mic, location)                 |
+| `:feature:ev`              | lib     | EV battery widget + EV Charge Management screen (VHAL EV properties)       |
 | `:feature:uxrestrictions`  | lib     | `CarUxRestrictionsManager` observer + driving banner                      |
 | `:provider:weather-mock`   | apk     | Sibling APK exposing `content://com.toyota.weather/current`               |
 
@@ -164,6 +165,7 @@ image for the Raspberry Pi 4, built from AOSP `android-14.0.0_r67` plus
 |------|--------------|
 | [aosp/vendor/toyota/Android.bp](aosp/vendor/toyota/Android.bp) | `android_app_import` for the launcher (`privileged: true`, `overrides: ["CarLauncher"]`) and the weather mock; `preprocessed: true` keeps the Gradle v2 signature intact |
 | [aosp/vendor/toyota/permissions/](aosp/vendor/toyota/permissions/) | privapp allowlist, installed to `/system/etc/permissions/` |
+| [aosp/vendor/toyota/default-permissions/](aosp/vendor/toyota/default-permissions/) | pre-grants the runtime `CAR_ENERGY` permission at first boot (`/system/etc/default-permissions/`) |
 | [aosp/vendor/toyota/toyota.mk](aosp/vendor/toyota/toyota.mk) | adds both apps to `PRODUCT_PACKAGES`, installs the Toyota boot animation to `/product/media/`, and enables adb over TCP 5555 with key authorization (`ro.adb.secure=1`) |
 | [aosp/bootanimation/](aosp/bootanimation/) | `build-bootanimation.sh` fetches the Toyota emblem and wordmark from Wikimedia Commons and `make_bootanim.py` renders an 832×520 `bootanimation.zip` (emblem fades in, wordmark appears, emblem pulses until boot completes). The logo is trademarked, so the zip is generated, not committed |
 | [aosp/install-into-aosp.sh](aosp/install-into-aosp.sh) | builds the APKs with Gradle, generates the boot animation, copies everything into `<aosp>/vendor/toyota`, and hooks `toyota.mk` into the product makefile |
@@ -180,6 +182,59 @@ Vehicle HAL, so the same `cmd car_service inject-vhal-event` commands below
 drive the HVAC strip and Drive Mode card on real hardware. The APKs keep their
 debug signature, so `adb install -r` of a fresh Gradle build updates the system
 copy in place during development.
+
+### Toyota Audio Multimedia features
+
+Modeled on the 2026 RAV4's Toyota Audio Multimedia system:
+
+- **Configurable home screen**: long-press the widgets (or Quick controls →
+  Edit home) to choose a **2- or 3-widget** layout from Navigation, Drive
+  Mode, Weather, Audio and EV Battery. The layout persists across restarts.
+- **Quick Control Menu** (upper right): Bluetooth, screen brightness,
+  **light/dark mode** (the launcher's whole chrome switches palette; card
+  brand colors stay), one-touch Roadside Assistance (mocked), and **ADAS
+  toggles** (lane keep assist, lane departure / blind spot / forward
+  collision warnings, automatic emergency braking) written straight to the
+  VHAL `*_ENABLED` properties.
+- **EV domain**: a State of Charge widget and an **EV Charge Management**
+  screen (rail EV button): battery %, range, charge status, rate and time to
+  limit, plus a charge-limit slider (20–100%, the VHAL's allowed steps),
+  charging on/off and charge-port open/close via `EV_CHARGE_PERCENT_LIMIT`,
+  `EV_CHARGE_SWITCH` and `EV_CHARGE_PORT_OPEN`.
+
+The EV and ADAS controls need privileged car permissions
+(`CONTROL_CAR_ENERGY[_PORTS]`, `READ/CONTROL_ADAS_SETTINGS`). Android only
+grants a privileged permission to an *updated* system app if the copy in the
+system image requests it, so after adding permissions rebuild `systemimage`
+(or replace `/system/priv-app/ToyotaLauncher` on a dev unit) rather than
+relying on `adb install -r`. To simulate charging on the fake VHAL:
+
+```bash
+V=android.hardware.automotive.vehicle.IVehicle/default
+adb shell dumpsys $V --set 0x11600309 -f 102000   # EV_BATTERY_LEVEL (Wh) -> 68%
+adb shell dumpsys $V --set 0x11400f41 -i 1        # EV_CHARGE_STATE = CHARGING
+adb shell dumpsys $V --set 0x1160030c -f 11000000 # charge rate 11 kW (mW)
+```
+
+### Climate strip and vehicle location
+
+- **HVAC strip**: every control writes to the VHAL area it actually exposes,
+  resolved at runtime from `CarPropertyConfig` (on the default VHAL the fan,
+  AUTO and A/C are per-seat, `HVAC_DUAL_ON` is one combined seat area, and the
+  rear windshield is `0x2`), and values are clamped to the config's min/max
+  (fan 1-7, seat -2..2, 16-28 °C). Taps update the UI immediately (an
+  optimistic overlay) and write on a background dispatcher; the VHAL echo then
+  takes over. Temperature steps 1 °F per tap in Fahrenheit, and with SYNC on
+  the driver setting is applied to the passenger.
+- **Mock location**: the Pi has no GNSS, so the launcher registers `gps`,
+  `network` and `fused` test providers and publishes a fixed fix at Toyota
+  HQ, 6565 Headquarters Dr, Plano (33.08287, -96.84035), so Organic Maps and
+  other apps see the car there. Android only accepts this from the selected
+  mock-location app; grant it once per user (again after a userdata wipe):
+
+  ```bash
+  adb shell appops set --user 10 com.toyota.launcher android:mock_location allow
+  ```
 
 ### Apps on the head unit
 
