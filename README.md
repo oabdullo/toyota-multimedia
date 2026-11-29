@@ -216,6 +216,26 @@ adb shell dumpsys $V --set 0x11400f41 -i 1        # EV_CHARGE_STATE = CHARGING
 adb shell dumpsys $V --set 0x1160030c -f 11000000 # charge rate 11 kW (mW)
 ```
 
+### Climate strip and vehicle location
+
+- **HVAC strip**: every control writes to the VHAL area it actually exposes,
+  resolved at runtime from `CarPropertyConfig` (on the default VHAL the fan,
+  AUTO and A/C are per-seat, `HVAC_DUAL_ON` is one combined seat area, and the
+  rear windshield is `0x2`), and values are clamped to the config's min/max
+  (fan 1-7, seat -2..2, 16-28 °C). Taps update the UI immediately (an
+  optimistic overlay) and write on a background dispatcher; the VHAL echo then
+  takes over. Temperature steps 1 °F per tap in Fahrenheit, and with SYNC on
+  the driver setting is applied to the passenger.
+- **Mock location**: the Pi has no GNSS, so the launcher registers `gps`,
+  `network` and `fused` test providers and publishes a fixed fix at Toyota
+  HQ, 6565 Headquarters Dr, Plano (33.08287, -96.84035), so Organic Maps and
+  other apps see the car there. Android only accepts this from the selected
+  mock-location app; grant it once per user (again after a userdata wipe):
+
+  ```bash
+  adb shell appops set --user 10 com.toyota.launcher android:mock_location allow
+  ```
+
 ### Apps on the head unit
 
 There is no Play Store on an AOSP image, so apps are sideloaded with
