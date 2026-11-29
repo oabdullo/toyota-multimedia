@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,12 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -64,9 +58,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.toyota.launcher.core.connect.CloudNavigation
+import com.toyota.launcher.core.connect.CloudVehicleState
+import com.toyota.launcher.core.map.LatLon
+import com.toyota.launcher.core.map.MapCamera
+import com.toyota.launcher.core.map.MapStyle
+import com.toyota.launcher.core.map.TileLoader
+import com.toyota.launcher.core.map.TileMap
 import com.toyota.launcher.core.connect.ConnectedServicesClient
 import com.toyota.launcher.core.connect.NavStep
 import com.toyota.launcher.core.design.BigCard
+import com.toyota.launcher.core.design.LocalToyotaPalette
 import com.toyota.launcher.core.design.ToyotaColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -74,8 +75,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
-import kotlin.math.cos
-import kotlin.math.max
 
 @HiltViewModel
 class NavigationViewModel @Inject constructor(
@@ -85,20 +84,28 @@ class NavigationViewModel @Inject constructor(
     val navigation: StateFlow<CloudNavigation?> = connected.vehicle
         .map { it?.navigation }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The car as the cloud sees it (position, heading, speed), or null when offline. */
+    val vehicle: StateFlow<CloudVehicleState?> = connected.vehicle
+
+    val tiles = TileLoader(connected.baseUrl)
 }
 
 /**
  * Navigation widget. With an active route from the connected-services
  * backend (a destination sent from the phone/dashboard, or a simulated
  * drive) it shows turn-by-turn guidance: the next maneuver and its
- * distance, the route drawn with the car's position, and distance / ETA.
- * Without one it is a shortcut to the installed maps app. Tapping opens the
+ * distance, a map with the route and the car (following the car while
+ * driving), and distance / ETA. With the backend online but no route, a map
+ * around the car.
+ * Offline, it is a shortcut to the installed maps app. Tapping opens the
  * maps app (at the destination when there is a route).
  */
 @Composable
 fun NavigationWidget(modifier: Modifier = Modifier) {
     val vm: NavigationViewModel = hiltViewModel()
     val nav by vm.navigation.collectAsStateWithLifecycle()
+    val vehicle by vm.vehicle.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val mapsApp = remember { findMapsApp(context) }
     BigCard(
@@ -116,10 +123,11 @@ fun NavigationWidget(modifier: Modifier = Modifier) {
                 )
             }
             val route = nav
-            if (route == null) {
-                IdleContent(mapsApp?.second)
-            } else {
-                RouteContent(route)
+            val car = vehicle
+            when {
+                route != null && car != null -> RouteContent(route, car, vm.tiles)
+                car != null -> IdleMapContent(car, vm.tiles, mapsApp?.second)
+                else -> IdleContent(mapsApp?.second)
             }
         }
     }
@@ -138,8 +146,43 @@ private fun androidx.compose.foundation.layout.ColumnScope.IdleContent(mapsLabel
     )
 }
 
+/** No route, backend online: a map around the car. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.RouteContent(nav: CloudNavigation) {
+private fun androidx.compose.foundation.layout.ColumnScope.IdleMapContent(
+    car: CloudVehicleState,
+    tiles: TileLoader,
+    mapsLabel: String?,
+) {
+    val here = LatLon(car.lat, car.lon)
+    TileMap(
+        loader = tiles,
+        camera = MapCamera.Center(here, 15),
+        style = mapStyle(),
+        car = here,
+        carHeading = car.headingDeg,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+            .clip(RoundedCornerShape(16.dp)),
+    )
+    Text("Where to?", color = ToyotaColors.NavOnBg, style = MaterialTheme.typography.headlineSmall)
+    Text(
+        mapsLabel?.let { "Open $it" } ?: "No maps app installed",
+        color = ToyotaColors.NavOnBg.copy(alpha = 0.8f),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+@Composable
+private fun mapStyle() = if (LocalToyotaPalette.current.isDark) MapStyle.DARK else MapStyle.LIGHT
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.RouteContent(
+    nav: CloudNavigation,
+    car: CloudVehicleState,
+    tiles: TileLoader,
+) {
     Spacer(Modifier.height(12.dp))
     // Next maneuver
     Row(
@@ -188,8 +231,26 @@ private fun androidx.compose.foundation.layout.ColumnScope.RouteContent(nav: Clo
             )
         }
     }
-    // Route sketch
-    RouteSketch(nav, Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp))
+    // Map: follows the car while driving, otherwise shows the whole route.
+    val route = remember(nav.geometry) { nav.geometry.map { LatLon(it.first, it.second) } }
+    val here = LatLon(car.lat, car.lon)
+    val dest = LatLon(nav.destinationLat, nav.destinationLon)
+    val camera = if (car.speedMps > 0.5f && !nav.arrived) MapCamera.Center(here, 16) else MapCamera.Fit(route + here)
+    TileMap(
+        loader = tiles,
+        camera = camera,
+        style = mapStyle(),
+        route = route,
+        progressIndex = nav.progressIndex,
+        car = here,
+        carHeading = car.headingDeg,
+        destination = dest,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .padding(vertical = 10.dp)
+            .clip(RoundedCornerShape(16.dp)),
+    )
     // Summary
     Text(nav.destinationName, color = ToyotaColors.NavOnBg, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -201,42 +262,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.RouteContent(nav: Clo
         if (nav.source == "straight-line") {
             Text("(offline route)", color = ToyotaColors.NavOnBg.copy(alpha = 0.6f), style = MaterialTheme.typography.bodyMedium)
         }
-    }
-}
-
-/** The route polyline (travelled part dimmed), the car and the destination. */
-@Composable
-private fun RouteSketch(nav: CloudNavigation, modifier: Modifier) {
-    val accent = Color(0xFF7FB2FF)
-    Canvas(modifier = modifier) {
-        val pts = nav.geometry
-        if (pts.size < 2) return@Canvas
-        val midLat = pts.map { it.first }.average()
-        val k = cos(Math.toRadians(midLat))
-        // Equirectangular projection, x = lon * cos(lat), y = lat.
-        val xs = pts.map { it.second * k }
-        val ys = pts.map { it.first }
-        val minX = xs.min(); val maxX = xs.max(); val minY = ys.min(); val maxY = ys.max()
-        val span = max(maxX - minX, maxY - minY).coerceAtLeast(1e-6)
-        val pad = 14.dp.toPx()
-        val scale = (minOf(size.width, size.height) - 2 * pad) / span
-        val offX = (size.width - (maxX - minX) * scale) / 2
-        val offY = (size.height - (maxY - minY) * scale) / 2
-        fun p(i: Int) = Offset(
-            (offX + (xs[i] - minX) * scale).toFloat(),
-            (offY + (maxY - ys[i]) * scale).toFloat(),
-        )
-        val split = nav.progressIndex.coerceIn(0, pts.lastIndex)
-        fun path(from: Int, to: Int) = Path().apply {
-            moveTo(p(from).x, p(from).y)
-            for (i in from + 1..to) lineTo(p(i).x, p(i).y)
-        }
-        val stroke = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        if (split > 0) drawPath(path(0, split), Color.White.copy(alpha = 0.3f), style = stroke)
-        drawPath(path(split, pts.lastIndex), accent, style = stroke)
-        drawCircle(Color(0xFFE0533D), radius = 7.dp.toPx(), center = p(pts.lastIndex))
-        drawCircle(Color.White, radius = 9.dp.toPx(), center = p(split))
-        drawCircle(Color(0xFF1F5BFF), radius = 6.dp.toPx(), center = p(split))
     }
 }
 

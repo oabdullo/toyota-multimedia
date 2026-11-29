@@ -16,10 +16,10 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from . import places, routing
+from . import geocode, places, routing, tiles
 from .sim import REMOTE_COMMAND_TYPES, WEATHER_CONDITIONS, Simulation
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -53,6 +53,7 @@ class DestinationIn(BaseModel):
     lat: float | None = None
     lon: float | None = None
     name: str | None = None
+    address: str | None = None
 
 
 class DriveIn(BaseModel):
@@ -81,14 +82,14 @@ class AckIn(BaseModel):
 
 # --------------------------------------------------------------------- helpers
 def resolve_destination(d: DestinationIn) -> dict:
-    if d.place_id:
+    if d.place_id and not d.place_id.startswith("osm:"):
         p = places.get_place(d.place_id)
         if p is None:
             raise HTTPException(404, f"unknown place {d.place_id!r}")
         return p.to_dict()
     if d.lat is None or d.lon is None:
         raise HTTPException(422, "give place_id, or lat and lon")
-    return {"id": "custom", "name": d.name or "Dropped pin", "address": "", "lat": d.lat, "lon": d.lon, "category": "pin"}
+    return {"id": d.place_id or "custom", "name": d.name or "Dropped pin", "address": d.address or "", "lat": d.lat, "lon": d.lon, "category": "pin"}
 
 
 async def route_to(destination: dict) -> routing.Route:
@@ -135,8 +136,12 @@ def set_battery(body: BatteryIn) -> dict:
 
 # --------------------------------------------------------------------- navigation / POI
 @app.get("/api/places", tags=["navigation"])
-def search_places(q: str = "") -> list[dict]:
-    return [p.to_dict() for p in places.search(q)]
+async def search_places(q: str = "") -> list[dict]:
+    """Built-in POIs matching `q`, then OpenStreetMap address/place matches."""
+    local = [p.to_dict() for p in places.search(q)]
+    seen = {(round(p["lat"], 4), round(p["lon"], 4)) for p in local}
+    remote = [r for r in await geocode.search(q) if (round(r["lat"], 4), round(r["lon"], 4)) not in seen]
+    return local + remote
 
 
 @app.get("/api/route", tags=["navigation"])
@@ -238,6 +243,18 @@ async def head_unit_socket(ws: WebSocket) -> None:
 
 
 # --------------------------------------------------------------------- dashboard
+# --------------------------------------------------------------------- map tiles
+@app.get("/tiles/{style}/{z}/{x}/{y}.png", tags=["navigation"])
+async def map_tile(style: str, z: int, x: int, y: int) -> Response:
+    """Cached map tile (styles: dark, light, osm). Attribution: see `tiles.ATTRIBUTION`."""
+    if not tiles.valid(style, z, x, y):
+        raise HTTPException(404, "no such tile")
+    data = await tiles.get_tile(style, z, x, y)
+    if data is None:
+        raise HTTPException(502, "tile server unavailable")
+    return Response(data, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
+
+
 @app.get("/", include_in_schema=False)
 def dashboard() -> FileResponse:
     return FileResponse(STATIC / "dashboard.html")

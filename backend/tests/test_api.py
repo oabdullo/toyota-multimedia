@@ -2,7 +2,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, routing
+from app import geocode, main, routing
 
 
 @pytest.fixture(autouse=True)
@@ -11,6 +11,7 @@ def offline_routing(monkeypatch):
         return routing.straight_line_route(origin, destination)
 
     monkeypatch.setattr(routing, "get_route", fake_route)
+    monkeypatch.setattr(geocode, "ENABLED", False)
     main.sim.reset()
     main.sim.clear_route()
     main.sim.commands.clear()
@@ -86,3 +87,44 @@ def test_remote_command_ack_over_websocket(client):
 
 def test_unknown_command_rejected(client):
     assert client.post("/api/remote/commands", json={"type": "self_destruct"}).status_code == 422
+
+
+def test_tiles_are_validated_and_cached(client, monkeypatch, tmp_path):
+    from app import tiles
+
+    monkeypatch.setattr(tiles, "CACHE_DIR", tmp_path)
+    calls = []
+
+    class FakeResp:
+        status_code = 200
+        headers = {"content-type": "image/png"}
+        content = b"\x89PNG fake"
+
+    class FakeClient:
+        async def get(self, url):
+            calls.append(url)
+            return FakeResp()
+
+    monkeypatch.setattr(tiles, "_client_instance", lambda: FakeClient())
+    assert client.get("/tiles/dark/15/7550/13190.png").content == b"\x89PNG fake"
+    assert client.get("/tiles/dark/15/7550/13190.png").status_code == 200
+    assert len(calls) == 1  # second request served from the disk cache
+    assert client.get("/tiles/nope/1/0/0.png").status_code == 404
+    assert client.get("/tiles/dark/2/9/0.png").status_code == 404
+
+
+def test_send_geocoded_destination(client):
+    r = client.post("/api/remote/commands", json={"type": "send_destination", "params": {
+        "place_id": "osm:n123", "name": "Plano Library", "address": "Plano, TX", "lat": 33.02, "lon": -96.70}})
+    assert r.status_code == 201
+    nav = client.get("/api/vehicle").json()["navigation"]
+    assert nav["destination"]["name"] == "Plano Library"
+    assert nav["destination"]["address"] == "Plano, TX"
+
+
+def test_geocode_result_mapping():
+    p = geocode._to_place({"osm_type": "node", "osm_id": 42, "name": "Haggard Library",
+                           "display_name": "Haggard Library, 2501, Coit Road, Plano, Collin County, Texas",
+                           "lat": "33.04", "lon": "-96.77", "type": "library"})
+    assert p == {"id": "osm:n42", "name": "Haggard Library", "address": "2501, Coit Road, Plano",
+                 "lat": 33.04, "lon": -96.77, "category": "library"}

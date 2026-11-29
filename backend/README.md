@@ -42,3 +42,36 @@ light use only; set `OSRM_URL` to a self-hosted OSRM for anything more.
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 ```
+
+## Map tiles and place search
+
+- `GET /tiles/{style}/{z}/{x}/{y}.png` proxies OpenStreetMap tiles and caches
+  them in `backend/.tile-cache/`, so the head unit and phone only fetch each
+  tile once. Set `TILE_URL` to use another provider (e.g. one with an API key).
+  `dark` is rendered on the device by recolouring the same tiles.
+- `GET /api/places?q=` returns the built-in POIs plus OpenStreetMap
+  (Nominatim) matches biased to DFW. `GEOCODER=off` disables the online lookup.
+
+Both follow the OSM usage policies (cached, rate-limited, light use only).
+
+## Companion phone app (Guest mode)
+
+`app/companion` is a phone app that stands in for the Toyota app: tap
+**Continue as Guest** and it uses this backend instead of a Toyota account.
+
+- **Vehicle**: battery, range, parked/driving, weather, current trip with map,
+  and demo controls to drive the simulated car.
+- **Remote**: start/stop climate at a set temperature, start/stop charging,
+  charge limit, and an activity list showing when the car has done each command.
+- **Navigate**: map, address/POI search and **Send to car**.
+
+Run it in an emulator on this machine:
+
+```
+tools/scripts/run-phone-emulator.sh
+```
+
+The emulator reaches the backend at the laptop's LAN address
+(`http://192.168.86.42:8000` by default; change it on the welcome screen or in
+settings). Build for a real phone with
+`./gradlew -Ptoyota.backendUrl=http://<laptop-ip>:8000 :app:companion:assembleDebug`.
