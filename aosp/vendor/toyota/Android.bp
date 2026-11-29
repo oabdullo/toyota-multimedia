@@ -1,0 +1,34 @@
+// Toyota multimedia launcher, built outside AOSP with Gradle (~/toyota-multimedia)
+// and imported here as prebuilt APKs. aosp/install-into-aosp.sh copies them in.
+
+android_app_import {
+    name: "ToyotaLauncher",
+    apk: "prebuilt/ToyotaLauncher.apk",
+    // Keep the Gradle debug signature so `adb install -r` of a new Gradle build
+    // can update the system copy in place during development.
+    preprocessed: true,
+    privileged: true,
+    // Replace the stock AAOS home screen.
+    overrides: ["CarLauncher"],
+    required: ["privapp-permissions-com.toyota.launcher.xml"],
+    // Native libs and dex are already stored uncompressed by AGP, so Soong copies
+    // the APK unchanged and the presigned signature stays valid.
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-com.toyota.launcher.xml",
+    src: "permissions/privapp-permissions-com.toyota.launcher.xml",
+    sub_dir: "permissions",
+}
+
+android_app_import {
+    name: "ToyotaWeatherMock",
+    apk: "prebuilt/ToyotaWeatherMock.apk",
+    preprocessed: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

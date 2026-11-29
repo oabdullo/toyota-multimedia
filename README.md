@@ -84,16 +84,10 @@ flowchart LR
 - Android Studio Iguana / Hedgehog or newer
 - AGP 8.5.2, Kotlin 1.9.24, JVM 17
 - `compileSdk = 34`, `minSdk = 33`
-- Gradle 8.7 (configured in [gradle/wrapper/gradle-wrapper.properties](gradle/wrapper/gradle-wrapper.properties))
+- Gradle 8.13 via the committed wrapper (configured in [gradle/wrapper/gradle-wrapper.properties](gradle/wrapper/gradle-wrapper.properties))
 
-The first time you check out, generate the wrapper:
-
-```bash
-cd toyota-launcher
-gradle wrapper
-```
-
-After that:
+Build with the wrapper (create `local.properties` with `sdk.dir=<path to Android SDK>`
+if you're not using Android Studio):
 
 ```bash
 ./gradlew :app:launcher:assembleDebug
@@ -157,6 +151,34 @@ adb shell cmd car_service inject-vhal-event 0x05000400 8
 
 The HVAC strip and Drive Mode card will react in real time because their
 flows are subscribed to the same VHAL change events.
+
+## Running on a Raspberry Pi 4 (AAOS system image)
+
+The launcher also ships as a **built-in system app** in an Android Automotive 14
+image for the Raspberry Pi 4, built from AOSP `android-14.0.0_r67` plus
+[raspberry-vanilla](https://github.com/raspberry-vanilla/android_local_manifest/tree/android-14.0)
+(`lunch aosp_rpi4_car-ap2a-userdebug`). This is the build-time version of
+`install-priv.sh`, done the way an OEM would in their build tree:
+
+| File | What it does |
+|------|--------------|
+| [aosp/vendor/toyota/Android.bp](aosp/vendor/toyota/Android.bp) | `android_app_import` for the launcher (`privileged: true`, `overrides: ["CarLauncher"]`) and the weather mock; `preprocessed: true` keeps the Gradle v2 signature intact |
+| [aosp/vendor/toyota/permissions/](aosp/vendor/toyota/permissions/) | privapp allowlist, installed to `/system/etc/permissions/` |
+| [aosp/vendor/toyota/toyota.mk](aosp/vendor/toyota/toyota.mk) | adds both apps to `PRODUCT_PACKAGES` |
+| [aosp/install-into-aosp.sh](aosp/install-into-aosp.sh) | builds the APKs with Gradle, copies everything into `<aosp>/vendor/toyota`, and hooks `toyota.mk` into the product makefile |
+
+```bash
+aosp/install-into-aosp.sh ~/aosp                  # default product: device/brcm/rpi4/aosp_rpi4_car.mk
+cd ~/aosp && source build/envsetup.sh && lunch aosp_rpi4_car-ap2a-userdebug
+m systemimage                                     # then flash, or rewrite just the system partition
+```
+
+Because `CarLauncher` is overridden, the Toyota launcher is the only HOME
+activity and boots straight up. The Pi image uses AOSP's default (emulated)
+Vehicle HAL, so the same `cmd car_service inject-vhal-event` commands below
+drive the HVAC strip and Drive Mode card on real hardware. The APKs keep their
+debug signature, so `adb install -r` of a fresh Gradle build updates the system
+copy in place during development.
 
 ## What to talk about in the interview
 
