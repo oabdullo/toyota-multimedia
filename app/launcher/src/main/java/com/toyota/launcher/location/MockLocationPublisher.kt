@@ -6,6 +6,7 @@ import android.location.LocationManager
 import android.location.provider.ProviderProperties
 import android.os.SystemClock
 import android.util.Log
+import com.toyota.launcher.core.connect.ConnectedServicesClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,10 +20,12 @@ import javax.inject.Singleton
 /**
  * Mock vehicle position for the demo head unit (the Raspberry Pi has no GNSS).
  *
- * Registers test providers for gps / network / fused and publishes a fixed
- * fix at Toyota Motor North America HQ, 6565 Headquarters Drive, Plano, TX,
- * once a second, so every app (Organic Maps, weather, the launcher) sees the
- * car parked there - the same role a GNSS HAL plays in a real vehicle.
+ * Registers test providers for gps / network / fused and publishes the car's
+ * position once a second, so every app (Organic Maps, weather, the launcher)
+ * sees it - the same role a GNSS HAL plays in a real vehicle. The position
+ * comes from the connected-services backend's drive simulation when it is
+ * reachable, else a fixed fix at Toyota Motor North America HQ,
+ * 6565 Headquarters Drive, Plano, TX.
  *
  * Android only accepts test locations from the app selected as the mock
  * location app. Grant it once per user over adb:
@@ -34,6 +37,7 @@ import javax.inject.Singleton
 @Singleton
 class MockLocationPublisher @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val connected: ConnectedServicesClient,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var started = false
@@ -84,13 +88,14 @@ class MockLocationPublisher @Inject constructor(
     }
 
     private fun publish(lm: LocationManager, provider: String) {
+        val cloud = connected.vehicle.value
         val fix = Location(provider).apply {
-            latitude = LAT
-            longitude = LON
+            latitude = cloud?.lat ?: LAT
+            longitude = cloud?.lon ?: LON
             altitude = ALTITUDE_M
             accuracy = ACCURACY_M
-            speed = 0f
-            bearing = 0f
+            speed = cloud?.speedMps ?: 0f
+            bearing = cloud?.headingDeg ?: 0f
             time = System.currentTimeMillis()
             elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
         }

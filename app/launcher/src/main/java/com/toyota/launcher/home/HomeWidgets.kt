@@ -239,67 +239,6 @@ fun <T> SegmentedChoice(
     }
 }
 
-/** Navigation widget: opens the installed maps app (e.g. Organic Maps). */
-@Composable
-fun NavigationWidget(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val mapsApp = remember { findMapsApp(context) }
-    BigCard(
-        backgroundColor = ToyotaColors.NavBg,
-        modifier = modifier.clickable { openMaps(context, mapsApp?.first) },
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Navigation, null, tint = ToyotaColors.NavOnBg, modifier = Modifier.size(22.dp))
-                Text(
-                    "Navigation",
-                    color = ToyotaColors.NavOnBg,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Filled.Map, null,
-                    tint = ToyotaColors.NavOnBg.copy(alpha = 0.85f),
-                    modifier = Modifier.size(120.dp),
-                )
-            }
-            Text(
-                "Where to?",
-                color = ToyotaColors.NavOnBg,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                mapsApp?.second?.let { "Open $it" } ?: "No maps app installed",
-                color = ToyotaColors.NavOnBg.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
-}
-
-private const val MAPS_PLACEHOLDER = "com.android.car.mapsplaceholder"
-
-/** First real app handling geo: URIs (skipping AAOS's maps placeholder stub): package to label. */
-private fun findMapsApp(context: Context): Pair<String, String>? {
-    val pm = context.packageManager
-    val info = pm.queryIntentActivities(
-        Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")),
-        PackageManager.ResolveInfoFlags.of(0L),
-    ).firstOrNull { it.activityInfo.packageName != MAPS_PLACEHOLDER } ?: return null
-    return info.activityInfo.packageName to info.loadLabel(pm).toString()
-}
-
-private fun openMaps(context: Context, pkg: String?) {
-    val intent = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) } ?: return
-    try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (t: Throwable) {
-        Log.w("NavigationWidget", "openMaps($pkg) failed", t)
-    }
-}
-
 /**
  * Long-press detector that observes the Initial pass without consuming, so
  * the widgets' own taps keep working while a long-press anywhere on the row

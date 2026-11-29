@@ -88,6 +88,9 @@ class HvacRepository @Inject constructor(
         return a || b
     }
 
+    /** Climate system on/off for the front row (HVAC_POWER_ON). */
+    fun setPower(on: Boolean) = writeFrontRow(VehiclePropertyIds.HVAC_POWER_ON, on)
+
     fun setAuto(on: Boolean) = writeFrontRow(VehiclePropertyIds.HVAC_AUTO_ON, on)
 
     fun setAc(on: Boolean) = writeFrontRow(VehiclePropertyIds.HVAC_AC_ON, on)

@@ -13,7 +13,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +41,8 @@ import com.toyota.launcher.home.HomeWidget
 import com.toyota.launcher.home.HomeWidgetEditor
 import com.toyota.launcher.home.HomeWidgetRow
 import com.toyota.launcher.quickmenu.QuickControlMenu
+import com.toyota.launcher.remote.RemoteBanner
+import com.toyota.launcher.remote.RemoteCommandHandler
 import com.toyota.launcher.settings.LauncherSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
@@ -40,8 +54,10 @@ private enum class MainArea { HOME, EDIT_HOME, ALL_APPS, EV_CHARGE }
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val settings: LauncherSettings,
+    remote: RemoteCommandHandler,
 ) : ViewModel() {
     val widgets: StateFlow<List<HomeWidget>> = settings.homeWidgets
+    val remoteBanner: StateFlow<RemoteBanner?> = remote.banner
     fun setWidgets(widgets: List<HomeWidget>) = settings.setHomeWidgets(widgets)
 }
 
@@ -50,6 +66,7 @@ fun LauncherScreen() {
     val s = LocalSpacing.current
     val homeVm: HomeViewModel = hiltViewModel()
     val widgets by homeVm.widgets.collectAsStateWithLifecycle()
+    val banner by homeVm.remoteBanner.collectAsStateWithLifecycle()
     var area by rememberSaveable { mutableStateOf(MainArea.HOME) }
     var showQuickMenu by rememberSaveable { mutableStateOf(false) }
 
@@ -103,6 +120,8 @@ fun LauncherScreen() {
                 Spacer(modifier = Modifier.height(s.xs).background(ToyotaColors.OutlineSubtle))
             }
 
+            banner?.let { RemoteCommandBanner(it, Modifier.align(Alignment.TopCenter)) }
+
             if (showQuickMenu) {
                 QuickControlMenu(
                     onDismiss = { showQuickMenu = false },
@@ -111,6 +130,29 @@ fun LauncherScreen() {
                         area = MainArea.EDIT_HOME
                     },
                 )
+            }
+        }
+    }
+}
+
+/** Toast-style banner when a Remote Connect command is executed on the car. */
+@Composable
+private fun RemoteCommandBanner(banner: RemoteBanner, modifier: Modifier = Modifier) {
+    val s = LocalSpacing.current
+    Row(
+        modifier = modifier
+            .padding(top = s.topBarHeight + s.sm)
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (banner.success) ToyotaColors.AppRailIconActiveBg else ToyotaColors.HvacAccentRed)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.PhoneAndroid, null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text("Remote: ${banner.title}", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            if (banner.detail.isNotBlank()) {
+                Text(banner.detail, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
