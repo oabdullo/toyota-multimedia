@@ -3,25 +3,47 @@ package com.toyota.launcher.feature.weather
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import com.toyota.launcher.core.connect.ConnectedServicesClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.delay
 
 /**
- * Polls the weather mock ContentProvider every 15 minutes (matches typical
- * weather-card refresh cadences). Falls back to the canned [WeatherState]
- * default if the provider isn't installed.
+ * Weather at the car. Prefers the connected-services backend (weather at the
+ * vehicle's current position, pushed with every vehicle update); falls back
+ * to polling the on-device weather mock ContentProvider every 15 minutes,
+ * then to the canned [WeatherState] default, so the card works offline.
  */
 @Singleton
 class WeatherRepository @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val connected: ConnectedServicesClient,
 ) {
-    fun observe(): Flow<WeatherState> = flow {
+    fun observe(): Flow<WeatherState> = combine(
+        localWeather(),
+        connected.vehicle.map { it?.weather }.distinctUntilChanged(),
+    ) { local, cloud ->
+        cloud?.let {
+            WeatherState(
+                location = it.location,
+                tempF = it.tempF,
+                tempC = it.tempC,
+                condition = it.condition,
+                icon = it.icon,
+                attribution = it.attribution,
+            )
+        } ?: local
+    }
+
+    private fun localWeather(): Flow<WeatherState> = flow {
         while (true) {
             emit(readOnce())
             delay(REFRESH_INTERVAL_MS)

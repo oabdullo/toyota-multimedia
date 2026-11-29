@@ -2,26 +2,56 @@ package com.toyota.launcher.core.design
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 
-private val ToyotaDarkColors = darkColorScheme(
-    background = ToyotaColors.Background,
-    surface = ToyotaColors.Surface,
-    surfaceVariant = ToyotaColors.SurfaceVariant,
-    onBackground = ToyotaColors.OnSurface,
-    onSurface = ToyotaColors.OnSurface,
-    onSurfaceVariant = ToyotaColors.OnSurfaceMuted,
-    primary = ToyotaColors.AppRailIconActiveBg,
-    onPrimary = ToyotaColors.OnSurface,
-    secondary = ToyotaColors.WeatherBg,
-)
+private val AccentBlue = androidx.compose.ui.graphics.Color(0xFF1F5BFF)
 
+private fun colorSchemeFor(p: ToyotaPalette) = if (p.isDark) {
+    darkColorScheme(
+        background = p.background,
+        surface = p.surface,
+        surfaceVariant = p.surfaceVariant,
+        onBackground = p.onSurface,
+        onSurface = p.onSurface,
+        onSurfaceVariant = p.onSurfaceMuted,
+        primary = AccentBlue,
+        onPrimary = androidx.compose.ui.graphics.Color.White,
+        secondary = ToyotaColors.WeatherBg,
+        outline = p.outlineSubtle,
+    )
+} else {
+    lightColorScheme(
+        background = p.background,
+        surface = p.surface,
+        surfaceVariant = p.surfaceVariant,
+        onBackground = p.onSurface,
+        onSurface = p.onSurface,
+        onSurfaceVariant = p.onSurfaceMuted,
+        primary = AccentBlue,
+        onPrimary = androidx.compose.ui.graphics.Color.White,
+        secondary = ToyotaColors.WeatherBg,
+        outline = p.outlineSubtle,
+    )
+}
+
+/**
+ * Launcher theme. [darkTheme] switches the chrome palette (see [ToyotaPalette]);
+ * the default is the original dark dashboard.
+ */
 @Composable
-fun ToyotaLauncherTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalSpacing provides Spacing()) {
+fun ToyotaLauncherTheme(
+    darkTheme: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val palette = if (darkTheme) ToyotaDarkPalette else ToyotaLightPalette
+    CompositionLocalProvider(
+        LocalSpacing provides Spacing(),
+        LocalToyotaPalette provides palette,
+    ) {
         MaterialTheme(
-            colorScheme = ToyotaDarkColors,
+            colorScheme = colorSchemeFor(palette),
             typography = ToyotaTypography,
             content = content,
         )

@@ -10,5 +10,11 @@
         <permission name="android.permission.MEDIA_CONTENT_CONTROL"/>
         <permission name="android.permission.STATUS_BAR_SERVICE"/>
         <permission name="android.permission.QUERY_ALL_PACKAGES"/>
+        <!-- EV Charge Management: charge limit, charging on/off, charge port. -->
+        <permission name="android.car.permission.CONTROL_CAR_ENERGY"/>
+        <permission name="android.car.permission.CONTROL_CAR_ENERGY_PORTS"/>
+        <!-- Quick Control Menu: ADAS on/off switches. -->
+        <permission name="android.car.permission.READ_ADAS_SETTINGS"/>
+        <permission name="android.car.permission.CONTROL_ADAS_SETTINGS"/>
     </privapp-permissions>
 </permissions>

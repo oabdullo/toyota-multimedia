@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toyota Connected (mock) – Control</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg:#0e0e10; --panel:#1a1a1d; --line:#2f2f35; --text:#f2f2f2; --muted:#a9a9b0; --blue:#1f5bff; --red:#e0533d; --green:#2e8f4f; --teal:#0f7a6c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  .pill { padding:3px 10px; border-radius:999px; background:var(--panel); color:var(--muted); font-size:12px; }
+  .pill.ok { background:rgba(46,143,79,.25); color:#7be09d; }
+  .pill.bad { background:rgba(224,83,61,.2); color:#ff9a88; }
+  main { display:grid; grid-template-columns: minmax(0,1.4fr) minmax(320px,1fr); gap:16px; padding:16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+  #map { height:440px; border-radius:14px; border:1px solid var(--line); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:16px; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .stat b { display:block; font-size:20px; font-weight:600; }
+  .stat span { color:var(--muted); font-size:12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+  button, select, input { font:inherit; color:var(--text); background:#26262b; border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  button { cursor:pointer; } button:hover { border-color:#555; }
+  button.primary { background:var(--blue); border-color:var(--blue); }
+  button.danger { background:transparent; border-color:var(--red); color:#ff9a88; }
+  input[type=number] { width:80px; } input[type=range] { flex:1; padding:0; }
+  .nav { padding:10px 12px; border-radius:10px; background:#26262b; margin-top:8px; }
+  .nav .big { font-size:16px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  .s-done { color:#7be09d; } .s-failed { color:#ff9a88; } .s-pending, .s-delivered { color:#ffd27a; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Toyota Connected (mock) — vehicle &amp; cloud control</h1>
+  <span id="hu" class="pill">head unit: –</span>
+  <span id="vhal" class="pill">VHAL bridge: –</span>
+  <a class="pill" href="/docs" target="_blank">API docs</a>
+</header>
+<main>
+  <div>
+    <div id="map"></div>
+    <section style="margin-top:16px">
+      <h2>Vehicle</h2>
+      <div class="stats">
+        <div class="stat"><b id="speed">0</b><span>mph</span></div>
+        <div class="stat"><b id="gear">P</b><span>gear</span></div>
+        <div class="stat"><b id="soc">–</b><span>battery</span></div>
+        <div class="stat"><b id="range">–</b><span>range</span></div>
+      </div>
+      <div id="navbox" class="nav muted">No active route</div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Scenario: drive</h2>
+      <div class="row">
+        <select id="dest" style="flex:1"></select>
+      </div>
+      <div class="row">
+        <button onclick="sendToCar()">Send to car</button>
+        <button class="primary" onclick="drive()">Drive there</button>
+        <button onclick="post('/api/sim/stop')">Pause</button>
+        <button onclick="del('/api/navigation')">Clear route</button>
+      </div>
+      <div class="row"><span class="muted">Sim speed</span>
+        <input id="factor" type="range" min="1" max="20" step="1" value="4" oninput="factorLabel.textContent=this.value+'×'">
+        <span id="factorLabel">4×</span></div>
+      <div class="row"><span class="muted">Battery</span>
+        <input id="battery" type="range" min="5" max="100" step="5" value="80" onchange="post('/api/sim/battery',{percent:+this.value})">
+        <button class="danger" onclick="post('/api/sim/reset')">Reset to HQ</button></div>
+    </section>
+    <section>
+      <h2>Remote Connect</h2>
+      <div class="row">
+        <button onclick="cmd('precondition_on',{temp_f:+pre.value})">Start climate</button>
+        <input id="pre" type="number" value="72" min="60" max="82"><span class="muted">°F</span>
+        <button onclick="cmd('precondition_off')">Stop climate</button>
+      </div>
+      <div class="row">
+        <button onclick="cmd('charge_start')">Start charging</button>
+        <button onclick="cmd('charge_stop')">Stop charging</button>
+        <button onclick="cmd('set_charge_limit',{percent:+limit.value})">Charge limit</button>
+        <select id="limit"><option>60</option><option selected>80</option><option>100</option></select>
+      </div>
+    </section>
+    <section>
+      <h2>Weather at the car</h2>
+      <div class="row">
+        <select id="cond"></select>
+        <input id="temp" type="number" value="83"><span class="muted">°F</span>
+        <button onclick="put('/api/weather',{condition:cond.value,temp_f:+temp.value})">Apply</button>
+        <span id="wx" class="muted"></span>
+      </div>
+    </section>
+    <section>
+      <h2>Command log</h2>
+      <table><thead><tr><th>#</th><th>Command</th><th>Status</th><th>Head unit says</th></tr></thead><tbody id="log"></tbody></table>
+    </section>
+  </div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const map = L.map('map').setView([33.0829, -96.8404], 14);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'}).addTo(map);
+const car = L.circleMarker([33.0829, -96.8404], {radius: 9, color: '#fff', weight: 3, fillColor: '#1f5bff', fillOpacity: 1}).addTo(map);
+let routeLine = null, routeKey = '', followed = false;
+
+async function api(method, url, body) {
+  const r = await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  if (!r.ok) { alertBox((await r.json()).detail || r.statusText); }
+  refresh();
+}
+const post = (u, b) => api('POST', u, b || {}), put = (u, b) => api('PUT', u, b), del = u => api('DELETE', u);
+const cmd = (type, params) => post('/api/remote/commands', {type, params: params || {}});
+const sendToCar = () => cmd('send_destination', {place_id: $('dest').value});
+const drive = () => post('/api/sim/drive', {place_id: $('dest').value, speed_factor: +$('factor').value});
+function alertBox(msg) { $('navbox').textContent = 'Error: ' + msg; }
+
+const miles = m => (m / 1609.344).toFixed(m < 1609 ? 2 : 1) + ' mi';
+const mins = s => Math.max(1, Math.round(s / 60)) + ' min';
+
+async function refresh() {
+  const [s, log] = await Promise.all([fetch('/api/vehicle').then(r => r.json()), fetch('/api/remote/commands').then(r => r.json())]);
+  $('speed').textContent = s.speed_mph; $('gear').textContent = s.gear;
+  $('soc').textContent = Math.round(s.battery.percent) + '%'; $('range').textContent = miles(s.battery.range_m);
+  $('hu').textContent = 'head unit: ' + (s.head_units_connected ? 'connected' : 'offline');
+  $('hu').className = 'pill ' + (s.head_units_connected ? 'ok' : 'bad');
+  const vb = s.vhal_bridge;
+  $('vhal').textContent = 'VHAL bridge: ' + (vb.enabled ? (vb.last_error ? 'error' : vb.serial) : 'off');
+  $('vhal').className = 'pill ' + (vb.enabled ? (vb.last_error ? 'bad' : 'ok') : '');
+  $('vhal').title = vb.last_error || '';
+  $('wx').textContent = `${s.weather.location}: ${s.weather.temp_f}°F ${s.weather.condition}`;
+  car.setLatLng([s.position.lat, s.position.lon]);
+  const nav = s.navigation;
+  if (nav) {
+    const key = nav.destination.name + nav.geometry.length;
+    if (key !== routeKey) {
+      if (routeLine) map.removeLayer(routeLine);
+      routeLine = L.polyline(nav.geometry, {color: '#1f5bff', weight: 5, opacity: .8}).addTo(map);
+      map.fitBounds(routeLine.getBounds(), {padding: [30, 30]});
+      routeKey = key;
+    }
+    $('navbox').className = 'nav';
+    $('navbox').innerHTML = nav.arrived
+      ? `<div class="big">Arrived at ${nav.destination.name}</div>`
+      : `<div class="big">${nav.next.instruction}</div><div class="muted">in ${miles(nav.next.distance_to_m)} · ${miles(nav.remaining_m)} to ${nav.destination.name} · ${mins(nav.eta_s)} · route via ${nav.source}</div>`;
+  } else {
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; routeKey = ''; }
+    $('navbox').className = 'nav muted'; $('navbox').textContent = 'No active route';
+  }
+  $('log').innerHTML = log.slice(0, 12).map(c =>
+    `<tr><td>${c.id}</td><td>${c.label}${c.params && Object.keys(c.params).length ? ' <span class="muted">' + JSON.stringify(c.params) + '</span>' : ''}</td>` +
+    `<td class="s-${c.status}">${c.status}</td><td class="muted">${c.message || ''}</td></tr>`).join('');
+}
+
+(async () => {
+  const placesList = await fetch('/api/places').then(r => r.json());
+  $('dest').innerHTML = placesList.filter(p => p.id !== 'toyota-hq').map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  const conds = {sunny: 'Sunny', 'partly-cloudy': 'Partly cloudy', cloudy: 'Cloudy', rain: 'Rain', storm: 'Thunderstorms', snow: 'Snow'};
+  $('cond').innerHTML = Object.entries(conds).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  refresh(); setInterval(refresh, 1000);
+})();
+</script>
+</body>
+</html>

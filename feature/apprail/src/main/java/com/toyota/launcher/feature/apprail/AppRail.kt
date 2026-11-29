@@ -23,11 +23,21 @@ import com.toyota.launcher.core.design.LocalSpacing
 import com.toyota.launcher.core.design.ToyotaColors
 
 @Composable
-fun AppRail(modifier: Modifier = Modifier) {
+fun AppRail(
+    onOpenApps: () -> Unit,
+    onOpenEv: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val vm: AppRailViewModel = hiltViewModel()
     AppRailContent(
         slots = RailSlots.primary,
-        onLaunch = vm::launch,
+        onLaunch = { slot ->
+            when (slot.id) {
+                RailSlots.Apps.id -> onOpenApps()
+                RailSlots.Ev.id -> onOpenEv()
+                else -> vm.launch(slot)
+            }
+        },
         modifier = modifier,
     )
 }
