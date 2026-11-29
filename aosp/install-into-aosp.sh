@@ -30,9 +30,10 @@ echo "==> Building APKs with Gradle"
 (cd "${REPO}" && ./gradlew :app:launcher:assembleDebug :provider:weather-mock:assembleDebug)
 
 echo "==> Installing build files into ${DEST}"
-mkdir -p "${DEST}/prebuilt" "${DEST}/permissions"
+mkdir -p "${DEST}/prebuilt" "${DEST}/permissions" "${DEST}/default-permissions"
 cp "${REPO}/aosp/vendor/toyota/Android.bp" "${REPO}/aosp/vendor/toyota/toyota.mk" "${DEST}/"
 cp "${REPO}/aosp/vendor/toyota/permissions/"*.xml "${DEST}/permissions/"
+cp "${REPO}/aosp/vendor/toyota/default-permissions/"*.xml "${DEST}/default-permissions/"
 cp "${REPO}/app/launcher/build/outputs/apk/debug/launcher-debug.apk" "${DEST}/prebuilt/ToyotaLauncher.apk"
 cp "${REPO}/provider/weather-mock/build/outputs/apk/debug/weather-mock-debug.apk" "${DEST}/prebuilt/ToyotaWeatherMock.apk"
 

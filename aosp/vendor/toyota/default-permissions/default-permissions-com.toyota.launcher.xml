@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Runtime permissions pre-granted to the Toyota launcher (a system app) at
+     first boot, so the EV widget can read the battery without a prompt. -->
+<exceptions>
+    <exception package="com.toyota.launcher">
+        <permission name="android.car.permission.CAR_ENERGY" fixed="false"/>
+    </exception>
+</exceptions>

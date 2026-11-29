@@ -10,7 +10,10 @@ android_app_import {
     privileged: true,
     // Replace the stock AAOS home screen.
     overrides: ["CarLauncher"],
-    required: ["privapp-permissions-com.toyota.launcher.xml"],
+    required: [
+        "privapp-permissions-com.toyota.launcher.xml",
+        "default-permissions-com.toyota.launcher.xml",
+    ],
     // Native libs and dex are already stored uncompressed by AGP, so Soong copies
     // the APK unchanged and the presigned signature stays valid.
     dex_preopt: {
@@ -22,6 +25,12 @@ prebuilt_etc {
     name: "privapp-permissions-com.toyota.launcher.xml",
     src: "permissions/privapp-permissions-com.toyota.launcher.xml",
     sub_dir: "permissions",
+}
+
+prebuilt_etc {
+    name: "default-permissions-com.toyota.launcher.xml",
+    src: "default-permissions/default-permissions-com.toyota.launcher.xml",
+    sub_dir: "default-permissions",
 }
 
 android_app_import {
