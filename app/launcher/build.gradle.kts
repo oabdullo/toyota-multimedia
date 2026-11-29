@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":feature:apprail"))
     implementation(project(":feature:topstatus"))
     implementation(project(":feature:uxrestrictions"))
+    implementation(project(":feature:ev"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

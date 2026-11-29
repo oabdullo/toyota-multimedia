@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Battery level / range / charge state (runtime "dangerous" permission). -->
+    <uses-permission android:name="android.car.permission.CAR_ENERGY" />
+    <!-- Charge limit + start/stop charging (signature|privileged). -->
+    <uses-permission android:name="android.car.permission.CONTROL_CAR_ENERGY" />
+    <!-- Charge port state (normal) and open/close (signature|privileged). -->
+    <uses-permission android:name="android.car.permission.CAR_ENERGY_PORTS" />
+    <uses-permission android:name="android.car.permission.CONTROL_CAR_ENERGY_PORTS" />
+    <!-- INFO_EV_BATTERY_CAPACITY (normal). -->
+    <uses-permission android:name="android.car.permission.CAR_INFO" />
+</manifest>

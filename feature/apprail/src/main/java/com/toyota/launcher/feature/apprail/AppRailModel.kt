@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings as AndroidSettings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.EvStation
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MusicNote
@@ -94,5 +95,12 @@ object RailSlots {
         intents = emptyList(),
     )
 
-    val primary = listOf(Home, Nav, Music, Phone, Settings, Apps)
+    /** Opens EV Charge Management (handled by the UI, not an intent). */
+    val Ev = RailSlot(
+        id = "ev",
+        icon = Icons.Filled.EvStation,
+        intents = emptyList(),
+    )
+
+    val primary = listOf(Home, Nav, Music, Phone, Ev, Settings, Apps)
 }

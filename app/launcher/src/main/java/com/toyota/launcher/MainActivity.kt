@@ -3,12 +3,16 @@ package com.toyota.launcher
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.toyota.launcher.core.design.ToyotaLauncherTheme
+import com.toyota.launcher.settings.LauncherSettings
 import com.toyota.launcher.ui.LauncherScreen
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Launcher entry point. Declared with category HOME so the system can pick it
@@ -21,6 +25,8 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    @Inject lateinit var settings: LauncherSettings
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -32,7 +38,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            ToyotaLauncherTheme {
+            val dark by settings.darkMode.collectAsState()
+            ToyotaLauncherTheme(darkTheme = dark) {
                 LauncherScreen()
             }
         }
