@@ -11,6 +11,10 @@ roles. The thing it actually demonstrates beyond visuals is the AAOS
 `callbackFlow` bridging from the VHAL into Compose state, and driver
 distraction handling via `CarUxRestrictionsManager`.
 
+![Home screen running on AAOS](docs/screenshots/home.png)
+
+*Home screen running on Android Automotive OS.*
+
 ## Reference UI
 
 The dashboard is modeled after the in-car screen below:
