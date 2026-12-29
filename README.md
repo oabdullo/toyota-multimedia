@@ -1,15 +1,17 @@
-# Toyota Multimedia – Android Automotive Launcher
+# Android Automotive Head Unit Launcher
 
-A Jetpack Compose Android Automotive (AAOS) launcher that recreates the
-Toyota multimedia head-unit dashboard: left app rail, three center cards
-(Drive Mode, Weather, Now Playing), top status strip, and an interactive
-HVAC strip wired to the real Vehicle HAL via `CarPropertyManager`.
+Personal project, not affiliated with Toyota.
 
-Built as an interview portfolio piece for AAOS-focused vehicle software
-roles. The thing it actually demonstrates beyond visuals is the AAOS
-*integration* surface: privileged-app installation, Car API lifecycle,
-`callbackFlow` bridging from the VHAL into Compose state, and driver
-distraction handling via `CarUxRestrictionsManager`.
+A Jetpack Compose Android Automotive (AAOS) launcher for a personal
+head-unit demo: left app rail, three center cards (Drive Mode, Weather,
+Now Playing), top status strip, and an interactive HVAC strip wired to
+the Vehicle HAL via `CarPropertyManager`. The Pi image uses simulated
+vehicle data.
+
+The project demonstrates the AAOS *integration* surface: privileged-app
+installation, Car API lifecycle, `callbackFlow` bridging from the VHAL
+into Compose state, and driver distraction handling via
+`CarUxRestrictionsManager`.
 
 ![Home screen running on AAOS](docs/screenshots/home.png)
 
@@ -82,7 +84,7 @@ flowchart LR
 | `:feature:topstatus`       | lib     | Top status strip (clock, connectivity, BT, mic, location)                 |
 | `:feature:ev`              | lib     | EV battery widget + EV Charge Management screen (VHAL EV properties)       |
 | `:feature:uxrestrictions`  | lib     | `CarUxRestrictionsManager` observer + driving banner                      |
-| `:provider:weather-mock`   | apk     | Sibling APK exposing `content://com.toyota.weather/current`               |
+| `:provider:weather-mock`   | apk     | Sibling APK exposing `content://com.oabdullo.weather/current`               |
 
 ## Build environment
 
@@ -111,7 +113,7 @@ You need a *userdebug* AAOS image (the `playstore` variant disallows
 This will:
 
 1. `sdkmanager --install "system-images;android-34;android-automotive;x86_64"`
-2. Create AVD `aaos_toyota` with the `automotive_1024p_landscape` profile
+2. Create AVD `aaos_headunit` with the `automotive_1024p_landscape` profile
 3. Boot the emulator with `-writable-system`
 4. Wait for `sys.boot_completed`
 
@@ -124,16 +126,16 @@ Once it's up, install the launcher as a privileged app:
 That script:
 
 1. `adb root && adb remount`
-2. Pushes the launcher APK to `/system/priv-app/ToyotaLauncher/`
+2. Pushes the launcher APK to `/system/priv-app/HeadUnitLauncher/`
 3. Pushes a privapp allowlist XML to `/etc/permissions/`
 4. Installs the weather mock APK
 5. Reboots
-6. Sets the Toyota launcher as HOME via `cmd package set-home-activity`
+6. Sets the head-unit launcher as HOME via `cmd package set-home-activity`
 
 Verify privileged permissions are granted:
 
 ```bash
-adb shell dumpsys package com.toyota.launcher | grep -E 'granted=true|priv-app'
+adb shell dumpsys package com.oabdullo.launcher | grep -E 'granted=true|priv-app'
 ```
 
 ## Driving the HVAC properties on the emulator
@@ -167,12 +169,11 @@ image for the Raspberry Pi 4, built from AOSP `android-14.0.0_r67` plus
 
 | File | What it does |
 |------|--------------|
-| [aosp/vendor/toyota/Android.bp](aosp/vendor/toyota/Android.bp) | `android_app_import` for the launcher (`privileged: true`, `overrides: ["CarLauncher"]`) and the weather mock; `preprocessed: true` keeps the Gradle v2 signature intact |
-| [aosp/vendor/toyota/permissions/](aosp/vendor/toyota/permissions/) | privapp allowlist, installed to `/system/etc/permissions/` |
-| [aosp/vendor/toyota/default-permissions/](aosp/vendor/toyota/default-permissions/) | pre-grants the runtime `CAR_ENERGY` permission at first boot (`/system/etc/default-permissions/`) |
-| [aosp/vendor/toyota/toyota.mk](aosp/vendor/toyota/toyota.mk) | adds both apps to `PRODUCT_PACKAGES`, installs the Toyota boot animation to `/product/media/`, and enables adb over TCP 5555 with key authorization (`ro.adb.secure=1`) |
-| [aosp/bootanimation/](aosp/bootanimation/) | `build-bootanimation.sh` fetches the Toyota emblem and wordmark from Wikimedia Commons and `make_bootanim.py` renders an 832×520 `bootanimation.zip` (emblem fades in, wordmark appears, emblem pulses until boot completes). The logo is trademarked, so the zip is generated, not committed |
-| [aosp/install-into-aosp.sh](aosp/install-into-aosp.sh) | builds the APKs with Gradle, generates the boot animation, copies everything into `<aosp>/vendor/toyota`, and hooks `toyota.mk` into the product makefile |
+| [aosp/vendor/headunit/Android.bp](aosp/vendor/headunit/Android.bp) | `android_app_import` for the launcher (`privileged: true`, `overrides: ["CarLauncher"]`) and the weather mock; `preprocessed: true` keeps the Gradle v2 signature intact |
+| [aosp/vendor/headunit/permissions/](aosp/vendor/headunit/permissions/) | privapp allowlist, installed to `/system/etc/permissions/` |
+| [aosp/vendor/headunit/default-permissions/](aosp/vendor/headunit/default-permissions/) | pre-grants the runtime `CAR_ENERGY` permission at first boot (`/system/etc/default-permissions/`) |
+| [aosp/vendor/headunit/headunit.mk](aosp/vendor/headunit/headunit.mk) | adds both apps to `PRODUCT_PACKAGES` and enables adb over TCP 5555 with key authorization (`ro.adb.secure=1`) |
+| [aosp/install-into-aosp.sh](aosp/install-into-aosp.sh) | builds the APKs with Gradle, copies everything into `<aosp>/vendor/headunit`, and hooks `headunit.mk` into the product makefile |
 
 ```bash
 aosp/install-into-aosp.sh ~/aosp                  # default product: device/brcm/rpi4/aosp_rpi4_car.mk
@@ -180,7 +181,7 @@ cd ~/aosp && source build/envsetup.sh && lunch aosp_rpi4_car-ap2a-userdebug
 m systemimage                                     # then flash, or rewrite just the system partition
 ```
 
-Because `CarLauncher` is overridden, the Toyota launcher is the only HOME
+Because `CarLauncher` is overridden, the head-unit launcher is the only HOME
 activity and boots straight up. The Pi image uses AOSP's default (emulated)
 Vehicle HAL, so the same `cmd car_service inject-vhal-event` commands below
 drive the HVAC strip and Drive Mode card on real hardware. The APKs keep their
@@ -210,7 +211,7 @@ The EV and ADAS controls need privileged car permissions
 (`CONTROL_CAR_ENERGY[_PORTS]`, `READ/CONTROL_ADAS_SETTINGS`). Android only
 grants a privileged permission to an *updated* system app if the copy in the
 system image requests it, so after adding permissions rebuild `systemimage`
-(or replace `/system/priv-app/ToyotaLauncher` on a dev unit) rather than
+(or replace `/system/priv-app/HeadUnitLauncher` on a dev unit) rather than
 relying on `adb install -r`. To simulate charging on the fake VHAL:
 
 ```bash
@@ -237,7 +238,7 @@ adb shell dumpsys $V --set 0x1160030c -f 11000000 # charge rate 11 kW (mW)
   mock-location app; grant it once per user (again after a userdata wipe):
 
   ```bash
-  adb shell appops set --user 10 com.toyota.launcher android:mock_location allow
+  adb shell appops set --user 10 com.oabdullo.launcher android:mock_location allow
   ```
 
 ### Apps on the head unit
@@ -258,51 +259,6 @@ There is no Play Store on an AOSP image, so apps are sideloaded with
   that handles `geo:` URIs. Tested with [Organic Maps](https://f-droid.org/packages/app.organicmaps/)
   from F-Droid (offline OpenStreetMap; Google Maps needs Play services).
 
-## What to talk about in the interview
-
-A short tour through the design choices that demonstrate AAOS depth:
-
-1. **HOME takeover vs. SystemUI replacement.**
-   The Toyota reference shows top + bottom strips that production OEMs
-   own through a custom `CarSystemUI` APK. We chose immersive HOME
-   takeover instead — same visual, ~10x less work, no system_server
-   integration. Discuss the trade-off (custom SystemUI is the right call
-   for shipping product, immersive launcher is the right call for a
-   demo).
-2. **Privileged permission flow.**
-   `MEDIA_CONTENT_CONTROL`, `CONTROL_CAR_CLIMATE`, etc. cannot be
-   granted to apps in `/data/app`. The pipeline (`adb root`, push to
-   `/system/priv-app/`, allowlist XML in `/etc/permissions/`, reboot) is
-   the same one OEMs use in their build trees — see
-   [tools/scripts/install-priv.sh](tools/scripts/install-priv.sh).
-3. **`Car.createCar(... CAR_WAIT_FOREVER ...)` lifecycle.**
-   The Car connection is async and may not be ready at HOME launch
-   (boot race). `CarConnectionManager` tracks the connection state and
-   `CarPropertyRepository` uses `flatMapLatest` so subscribers
-   automatically re-bind when the service reconnects.
-4. **`callbackFlow` over `CarPropertyManager`.**
-   `registerCallback(... SENSOR_RATE_ONCHANGE)` is push-based; we wrap
-   it in a `callbackFlow` for back-pressure-safe coroutine integration
-   and `shareIn(WhileSubscribed)` so multiple Composables share one
-   VHAL subscription. See [core/car/src/main/java/com/toyota/launcher/core/car/CarPropertyRepository.kt](core/car/src/main/java/com/toyota/launcher/core/car/CarPropertyRepository.kt).
-5. **Per-area HVAC.**
-   Driver-side and passenger-side temps are the same property
-   (`HVAC_TEMPERATURE_SET`) keyed by `VehicleAreaSeat.SEAT_ROW_1_LEFT/RIGHT`.
-   The repo emits one `HvacState` combining all relevant zones.
-6. **MediaSessionManager + MEDIA_CONTENT_CONTROL.**
-   The Now Playing card is *not* a music app — it surfaces whichever
-   media app currently holds the active session. This is the same
-   pattern Android Auto uses for its mini-player.
-7. **Driver distraction.**
-   `CarUxRestrictionsManager` reports when the system requires
-   distraction-optimized UI. The scrim composable reads it and exposes
-   it as a banner. Required by NHTSA guidelines and a common gotcha
-   reviewers ask about.
-8. **Fake VHAL workflow.**
-   Discussed above — the same `cmd car_service inject-vhal-event` flow
-   used during HW bring-up where you don't yet have a real ECU on the
-   bus.
-
 ## Stretch / not implemented
 
 These were intentionally scoped out:
@@ -318,7 +274,7 @@ These were intentionally scoped out:
 ## Layout
 
 ```
-toyota-launcher/
+headunit-launcher/
   app/launcher/                    HOME APK
   core/car/                        Car API + property Flow plumbing
   core/design/                     Material3 theme + tokens

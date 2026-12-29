@@ -2,12 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:label="Toyota Weather Mock"
+        android:label="Head Unit Weather Mock"
         android:theme="@android:style/Theme.NoDisplay">
 
         <provider
             android:name=".WeatherProvider"
-            android:authorities="com.toyota.weather"
+            android:authorities="com.oabdullo.weather"
             android:exported="true"
             android:grantUriPermissions="true" />
     </application>

@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.feature.uxrestrictions"
+    namespace = "com.oabdullo.launcher.feature.uxrestrictions"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     useLibrary("android.car")

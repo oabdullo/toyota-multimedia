@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.feature.media"
+    namespace = "com.oabdullo.launcher.feature.media"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     buildFeatures { compose = true }

@@ -38,5 +38,5 @@ if [ -z "${SKIP_BUILD:-}" ]; then
   (cd "$ROOT" && ./gradlew -q :app:companion:assembleDebug)
 fi
 "$ADB" -s "$SERIAL" install -r "$ROOT/app/companion/build/outputs/apk/debug/companion-debug.apk"
-"$ADB" -s "$SERIAL" shell am start -n com.toyota.companion.dev/com.toyota.companion.MainActivity >/dev/null
+"$ADB" -s "$SERIAL" shell am start -n com.oabdullo.companion.dev/com.oabdullo.companion.MainActivity >/dev/null
 echo "Companion app launched. Tap 'Continue as Guest'."

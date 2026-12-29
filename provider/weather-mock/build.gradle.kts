@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.weather"
+    namespace = "com.oabdullo.weather"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.toyota.weather"
+        applicationId = "com.oabdullo.weather"
         minSdk = 33
         targetSdk = 34
         versionCode = 1

@@ -37,7 +37,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Toyota Connected Services (mock)",
+    title="Head unit connected services (mock)",
     version="1.0",
     description="Mock cloud backend for the AAOS head-unit prototype: scenario control, "
     "remote commands, routing/POI and weather.",

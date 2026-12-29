@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.feature.weather"
+    namespace = "com.oabdullo.launcher.feature.weather"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     buildFeatures { compose = true }

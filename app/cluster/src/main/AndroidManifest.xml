@@ -44,7 +44,7 @@
                takes focus on the IVI display - critical because the cluster
                must always be visible/animating while the car is on.
              - taskAffinity="" prevents the system from grouping us with
-               com.toyota.cluster's other tasks across displays.
+               com.oabdullo.cluster's other tasks across displays.
              - distractionOptimized=true marks us safe to render while the
                vehicle is moving (CarUxRestrictions). -->
         <activity

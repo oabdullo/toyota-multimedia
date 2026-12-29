@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.feature.drivemode"
+    namespace = "com.oabdullo.launcher.feature.drivemode"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     useLibrary("android.car")

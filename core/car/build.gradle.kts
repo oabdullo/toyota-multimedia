@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.core.car"
+    namespace = "com.oabdullo.launcher.core.car"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     useLibrary("android.car")

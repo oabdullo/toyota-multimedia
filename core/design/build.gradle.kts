@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.core.design"
+    namespace = "com.oabdullo.launcher.core.design"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     buildFeatures { compose = true }

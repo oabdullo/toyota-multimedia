@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher"
+    namespace = "com.oabdullo.launcher"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.toyota.launcher"
+        applicationId = "com.oabdullo.launcher"
         minSdk = 33
         targetSdk = 34
         versionCode = 1

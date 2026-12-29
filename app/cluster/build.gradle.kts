@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.cluster"
+    namespace = "com.oabdullo.cluster"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.toyota.cluster"
+        applicationId = "com.oabdullo.cluster"
         minSdk = 33
         targetSdk = 34
         versionCode = 1

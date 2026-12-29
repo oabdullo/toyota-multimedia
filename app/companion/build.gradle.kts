@@ -9,11 +9,11 @@ plugins {
 val backendUrl = (project.findProperty("toyota.backendUrl") as String?) ?: "http://192.168.86.42:8000"
 
 android {
-    namespace = "com.toyota.companion"
+    namespace = "com.oabdullo.companion"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.toyota.companion.dev"
+        applicationId = "com.oabdullo.companion.dev"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

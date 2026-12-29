@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.feature.hvac"
+    namespace = "com.oabdullo.launcher.feature.hvac"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     useLibrary("android.car")

@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.feature.apprail"
+    namespace = "com.oabdullo.launcher.feature.apprail"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     buildFeatures { compose = true }

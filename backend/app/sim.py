@@ -56,7 +56,7 @@ class Weather:
             "temp_c": round((self.temp_f - 32) * 5 / 9),
             "condition": label,
             "icon": icon,
-            "attribution": "Toyota Connected (mock)",
+            "attribution": "Head unit connected services (mock)",
         }
 
 

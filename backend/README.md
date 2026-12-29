@@ -1,4 +1,6 @@
-# Toyota Connected Services (mock backend)
+# Connected services (mock backend)
+
+Personal project, not affiliated with Toyota.
 
 A small FastAPI service that plays the **cloud** side of the head-unit
 prototype, the way Drive Connect / Remote Connect would for a real vehicle:

@@ -6,7 +6,7 @@ plugins {
 // Slippy-map tiles from the connected-services backend's /tiles proxy, drawn
 // with Compose. Shared by the head unit and the companion phone app.
 android {
-    namespace = "com.toyota.launcher.core.map"
+    namespace = "com.oabdullo.launcher.core.map"
     compileSdk = 34
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }

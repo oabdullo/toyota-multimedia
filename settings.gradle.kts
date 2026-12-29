@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "toyota-launcher"
+rootProject.name = "headunit-launcher"
 
 include(":app:launcher")
 include(":app:cluster")

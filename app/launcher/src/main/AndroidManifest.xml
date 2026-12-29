@@ -39,13 +39,13 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
-        android:name=".ToyotaLauncherApp"
+        android:name=".HeadUnitLauncherApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ToyotaLauncher"
+        android:theme="@style/Theme.HeadUnitLauncher"
         android:usesCleartextTraffic="true">
 
         <!-- android.car classes are provided by the AAOS runtime; declared
@@ -64,7 +64,7 @@
             android:launchMode="singleTask"
             android:resumeWhilePausing="true"
             android:stateNotNeeded="true"
-            android:theme="@style/Theme.ToyotaLauncher"
+            android:theme="@style/Theme.HeadUnitLauncher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
             <!-- Stays usable while the vehicle is moving (AAOS blocks activities
                  that are not distraction-optimized when driving). -->

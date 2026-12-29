@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install-priv.sh
 #
-# Installs the Toyota launcher APK as a *privileged* app on a userdebug
+# Installs the head-unit launcher APK as a *privileged* app on a userdebug
 # Android Automotive emulator so it can hold permissions like:
 #   android.car.permission.CONTROL_CAR_CLIMATE
 #   android.permission.MEDIA_CONTENT_CONTROL
@@ -17,11 +17,11 @@
 
 set -euo pipefail
 
-PKG="com.toyota.launcher"
-APK_NAME="ToyotaLauncher.apk"
+PKG="com.oabdullo.launcher"
+APK_NAME="HeadUnitLauncher.apk"
 LAUNCHER_APK="${LAUNCHER_APK:-app/launcher/build/outputs/apk/debug/launcher-debug.apk}"
 WEATHER_APK="${WEATHER_APK:-provider/weather-mock/build/outputs/apk/debug/weather-mock-debug.apk}"
-PRIV_APP_DIR="/system/priv-app/ToyotaLauncher"
+PRIV_APP_DIR="/system/priv-app/HeadUnitLauncher"
 ALLOWLIST_LOCAL="$(mktemp -t privapp-XXXXXX.xml)"
 ALLOWLIST_REMOTE="/etc/permissions/privapp-allowlist-${PKG}.xml"
 
@@ -74,7 +74,7 @@ echo "==> Rebooting emulator (required for /system/priv-app changes to take effe
 adb reboot
 adb wait-for-device
 
-echo "==> Setting Toyota launcher as HOME"
+echo "==> Setting head-unit launcher as HOME"
 sleep 5
 adb shell "cmd package set-home-activity ${PKG}/.MainActivity" || true
 

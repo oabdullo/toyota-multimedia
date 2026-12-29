@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toyota.launcher.feature.topstatus"
+    namespace = "com.oabdullo.launcher.feature.topstatus"
     compileSdk = 34
     defaultConfig { minSdk = 33 }
     buildFeatures { compose = true }
